@@ -3,6 +3,29 @@
 Условие дз доступно по [ссылке](https://github.com/Nikfilk2030/missing_semester_hse_cs/blob/main/2026/amcs/year_1/hw_3/README.md)
 
 6 баллов:
+
+compose:
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: newapp2
+    ports:
+      - "${APP_PORT:-8080}:8000"
+    environment:
+      PORT: "8000"
+      GREETING: "${GREETING:-Salam bratanam!}"
+      STORAGE: "sqlite"
+      DATA_FILE: "/data/counter.db"
+    volumes:
+      - counter-data:/data
+    restart: unless-stopped
+
+volumes:
+  counter-data:
+
 натсройка приветствия:
 $cat .env
 APP_PORT=9090
@@ -32,6 +55,36 @@ $ curl -fsS -X POST http://127.0.0.1:8080/increment
 Значит старый контейнер удалился, а volume осталось
 
 8 баллов.
+
+в compose:
+
+services:
+  app:
+    build: .
+    container_name: newapp3
+    ports:
+      - "${APP_PORT:-8080}:8000"
+    environment:
+      STORAGE: redis
+      REDIS_URL: redis://redis:6379/0
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  redis:
+    image: redis:7.4-alpine
+    command: redis-server --appendonly yes --dir /data
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+
+volumes:
+  redis-data:
+  
+
 счетчик првоеряется как в пердыдущем пункте:
 $ docker compose up -d build
 $ curl -fsS -X POST http://127.0.0.1:8080/increment
